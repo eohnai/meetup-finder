@@ -7,7 +7,8 @@ All 9 specs are written: 6 in `app`, 3 in `rail-data`, with 37 tasks. The scope 
 1. Review the task lists in `docs/specs/` and approve them or say what to change.
 2. Start `app/scaffold` with `/next-task`, ideally in a fresh session.
 3. Create the GitHub repo and turn on Pages. This unblocks the scaffold deploy task.
-4. Update the mockup: a station picker instead of the address box, and no room screen.
+4. Get a free LTA DataMall account key and put it in `.env` as `LTA_ACCOUNT_KEY`. `rail-data/network` needs it to download the train timetable.
+5. Update the mockup: a station picker instead of the address box, and no room screen.
 
 ## Blockers
 - None

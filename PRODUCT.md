@@ -20,7 +20,7 @@ Find the fairest MRT/LRT station for a group to meet at. Each friend is a name p
 
 ## Positioning
 
-Singapore MRT/LRT only. Fairness is measured in estimated train minutes from each friend's starting station (ride time from distance, plus a penalty for each change of line). Walking time is not counted. Default rule is minimax (the longest trip is as short as possible). When stations are within 3 minutes on the longest trip, the one where everyone arrives closest together wins. Minisum (the smallest total travel) is the alternative.
+Singapore MRT/LRT only. Fairness is measured in estimated train minutes from each friend's starting station (ride time from LTA's published train timetable, plus 5 minutes for each change of line). Walking time is not counted. Default rule is minimax (the longest trip is as short as possible). When stations are within 3 minutes on the longest trip, the one where everyone arrives closest together wins. Minisum (the smallest total travel) is the alternative.
 
 ## Operating Context
 
@@ -32,7 +32,7 @@ Singapore MRT/LRT only. Fairness is measured in estimated train minutes from eac
 
 - MRT and LRT only. No buses, no walking time.
 - Input: a name and a starting station per friend, picked by station name or code. No postal codes or addresses.
-- Station data from LTA DataMall. Ride minutes come from the community dataset mrt-graph (based on LTA MyTransport times, 2018), with a distance estimate for the Thomson-East Coast Line and newer stations. They are not real timetables.
+- Station data and ride minutes come from LTA DataMall. Ride minutes come from its GTFS train timetable, read once at build time. Waiting for a train is not counted, so the minutes are estimates, not exact trip times.
 - Routes follow real track shapes from OpenStreetMap.
 - Places to eat come from OpenStreetMap, collected once per station at build time.
 - Top 3 stations shown. Minimax by default, with closest arrival as the tie-break; minisum as a switch. Results show how close together everyone arrives.
