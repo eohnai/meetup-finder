@@ -1,0 +1,35 @@
+# Station picker
+
+Needs: meet-station, rail-data/stations
+
+## Goal
+Each friend is a name plus a starting station. You pick the station by typing its name or code and choosing from suggestions, and you can have 2 to 6 friends. This replaces the plain selects from `meet-station`. See the [area file](area.md).
+
+## Done when
+- Typing "bish" or "NS17" suggests Bishan, and the arrow keys and Enter pick it.
+- Typing "zzz" shows "No station matches "zzz"".
+- You can't add a 7th friend. With fewer than 2 friends, Find is disabled and says why.
+- Each friend gets a colour that stays the same while they are in the list.
+- `npx playwright test station-picker` passes, including a run that uses only the keyboard.
+
+## Out of scope
+- Postal codes, addresses and "use my location".
+- Saving friends between visits (the share link covers sharing).
+
+## Verify
+- Seam: `searchStations` in `src/lib/stations.ts`, and the page through Playwright
+- Commands: `npm test`, `npm run typecheck`, `npx playwright test station-picker`
+
+## Decisions
+- Friends pick their starting station, not an address: see [area decisions](area.md#decisions)
+
+## My calls
+- Matching ignores case, spaces and punctuation, and matches the start of any word or code ("payoh" finds Toa Payoh).
+- An empty name becomes "Friend 1", "Friend 2", and so on.
+- Suggestions show the station's line code pills, as in the mockup.
+
+## Tasks
+- [ ] Add `searchStations(query)` that matches names and codes, with tests
+- [ ] Add the friend row: a name field and a station search box with suggestions and keyboard support
+- [ ] Add and remove friends (2 to 6) with fixed colours and the Find button rules
+- [ ] Add the Playwright test `station-picker`, including a keyboard-only run

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumpa · find the fairest MRT stop (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bay-0:#05081A; --bay-1:#0A1136; --bay-2:#14205A;
+  --ink:#E8ECFF; --ink-2:#B9C2EE; --ink-3:#8E99CC;
+  --glass:rgba(14,22,60,.62); --glass-line:rgba(160,180,255,.18); --fill:rgba(255,255,255,.06); --fill-2:rgba(255,255,255,.1);
+  --amber:#FFB547; --danger:#FF7A7A;
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Sora,system-ui,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 48% 42%,var(--bay-2) 0%,var(--bay-1) 45%,var(--bay-0) 100%) fixed;overflow:hidden;-webkit-font-smoothing:antialiased;caret-color:var(--amber)}
+::selection{background:rgba(255,181,71,.35);color:#fff}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+*{scrollbar-width:thin;scrollbar-color:rgba(160,180,255,.25) transparent}
+
+/* ---------- map layer ---------- */
+#map{position:fixed;left:336px;right:420px;top:76px;bottom:150px;width:auto;height:auto}
+#map svg{width:100%;height:100%;display:block}
+.net{filter:url(#soft)}
+.net polyline{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:.34}
+.net circle{fill:none;stroke:#8A93BF;stroke-width:2;opacity:.3}
+.lbl{font:400 10.5px Sora;fill:#A3AEE6}
+.route-glow{fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;filter:url(#glow)}
+.route-core{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.walk{fill:none;stroke-width:2;stroke-dasharray:2 4}
+.home-name{font:700 13px Sora}
+.stn-name{font:800 16px Sora;fill:#fff}
+.bloom{transform-box:fill-box;transform-origin:center}
+.alt-ring{fill:none;stroke:#E8ECFF;stroke-width:2;opacity:.45;transition:opacity .2s}
+.alt-ring.hi{opacity:1;stroke:#FA9E0D}
+.alt-lbl{font:600 12px Sora;fill:#C8D0FF}
+[data-f]{transition:opacity .25s}
+#map.iso [data-f]{opacity:.12}
+#map.iso [data-f].on{opacity:1}
+.draw{animation:draw var(--dur,1100ms) var(--ease-out) both;animation-delay:var(--d,0ms)}
+@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+.bloom-in{animation:bloom 900ms var(--ease-out) both;animation-delay:var(--d,600ms)}
+@keyframes bloom{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+
+/* ---------- panels ---------- */
+.panel{position:fixed;background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--glass-line);border-radius:var(--r-lg);box-shadow:0 18px 40px -12px rgba(0,0,0,.5)}
+#left{left:24px;top:24px;bottom:24px;width:300px;padding:22px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+#right{right:24px;top:24px;width:380px;max-height:calc(100% - 232px);padding:22px;overflow:auto}
+#food{left:348px;right:24px;bottom:24px;padding:16px 20px 16px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-weight:800;font-size:26px;letter-spacing:-.03em}
+.brand .mark{width:26px;height:26px}
+.tag{font-size:12px;font-weight:300;color:var(--ink-2);margin-top:-6px}
+h2{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:10px}
+.friends{display:flex;flex-direction:column;gap:6px;list-style:none}
+.friend{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:center;padding:9px 8px 9px 12px;border-radius:var(--r-md);background:var(--fill)}
+.friend .dot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.friend b{font-size:14px;font-weight:600;display:block}
+.friend small{font-size:12px;color:var(--ink-2)}
+.icon-btn{width:30px;height:30px;border-radius:var(--r-sm);display:grid;place-items:center;color:var(--ink-3);transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--fill-2);color:var(--ink)}
+.add{display:flex;flex-direction:column;gap:6px;position:relative}
+.field{display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:var(--r-md);background:var(--fill);border:1px solid transparent;transition:border-color .15s}
+.field:focus-within{border-color:rgba(255,181,71,.6)}
+.field input{flex:1;background:none;border:0;outline:0;padding:11px 0;font-size:13px;min-width:0}
+.field input::placeholder{color:var(--ink-3)}
+.field.bad{border-color:var(--danger)}
+.err{font-size:12px;color:var(--danger);line-height:1.4}
+.sugg{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#111A47;border:1px solid var(--glass-line);border-radius:var(--r-md);padding:4px;z-index:5;box-shadow:0 14px 30px -8px rgba(0,0,0,.6);list-style:none}
+.sugg button{width:100%;text-align:left;padding:9px 10px;border-radius:var(--r-sm);font-size:13px;display:flex;gap:8px;align-items:center}
+.sugg button:hover,.sugg button:focus-visible{background:var(--fill-2)}
+.sugg small{color:var(--ink-3)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:var(--r-md);padding:3px}
+.seg button{padding:8px 6px;border-radius:9px;font-size:12px;color:var(--ink-2);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bay-1);font-weight:700}
+.hint{font-size:12px;color:var(--ink-3);line-height:1.5}
+.primary{margin-top:auto;background:var(--amber);color:#1A1405;border-radius:var(--r-md);padding:14px;font-weight:700;font-size:15px;display:flex;justify-content:center;align-items:center;gap:8px;transition:transform .1s,filter .15s}
+.primary:hover{filter:brightness(1.06)}
+.primary:active{transform:scale(.98)}
+.primary[disabled]{opacity:.45;cursor:not-allowed}
+.spin{width:16px;height:16px;border:2px solid rgba(26,20,5,.3);border-top-color:#1A1405;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.row-btns{display:flex;gap:8px}
+.ghost{flex:1;display:flex;gap:8px;justify-content:center;align-items:center;padding:10px;border-radius:10px;background:var(--fill);font-size:13px;transition:background .15s}
+.ghost:hover{background:var(--fill-2)}
+
+/* station switcher */
+#stations{position:fixed;left:348px;right:428px;top:24px;display:flex;gap:10px;justify-content:center;list-style:none}
+.chip{text-align:left;display:flex;gap:8px;align-items:baseline;padding:10px 16px;border-radius:999px;background:rgba(14,22,60,.55);border:1px solid rgba(255,255,255,.12);font-size:13px;color:var(--ink-2);backdrop-filter:blur(10px);transition:all .25s var(--ease-out);white-space:nowrap}
+.chip:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+.chip[aria-selected=true]{color:var(--ink);background:rgba(250,158,13,.14);border-color:#FA9E0D}
+.chip b{font-weight:700}
+.chip .rk{font-weight:700;color:var(--ink-3)}
+.chip .inl{color:var(--ink-2)}
+.chip .sub{display:none}
+
+/* result */
+.res-h{font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-bottom:8px}
+.res-h small{display:block;font-size:13px;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-bottom:4px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;margin-right:4px;color:#fff}
+.sum{display:flex;justify-content:space-between;margin:16px 0 6px;font-size:13px;color:var(--ink-2)}
+.sum b{color:var(--ink);font-weight:700}
+.gap{font-size:13px;color:var(--ink-2);margin:0 0 8px}.gap b{color:var(--amber);font-weight:700}
+.trips{list-style:none}
+.trip{cursor:default;padding:11px 0;border-top:1px solid rgba(255,255,255,.08)}
+.trip .h{display:flex;justify-content:space-between;align-items:baseline}
+.trip b{font-size:14px;font-weight:600}
+.trip .m{font-size:26px;font-weight:700;display:flex;align-items:baseline;gap:4px}
+.trip .m small{font-size:12px;font-weight:400;color:var(--ink-3)}
+.trip p{font-size:12px;color:var(--ink-2);margin:2px 0 8px;line-height:1.45}
+.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--c);box-shadow:0 0 12px var(--c);transition:width .9s var(--ease-out)}
+.trip.max .h b::after{content:"longest";margin-left:8px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);vertical-align:2px}
+.note{font-size:12px;color:var(--ink-3);margin-top:14px;line-height:1.5}
+.empty{padding:20px 0 6px;color:var(--ink-2);font-size:14px;line-height:1.6}
+.empty strong{display:block;font-size:20px;color:var(--ink);margin-bottom:6px;letter-spacing:-.02em}
+.stale{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:var(--r-md);background:rgba(255,181,71,.12);color:#FFD9A0;font-size:12px;line-height:1.4}
+
+/* odometer */
+.odo{display:inline-flex;height:1.05em;overflow:hidden;line-height:1.05}
+.odo span{display:flex;flex-direction:column;transition:transform 900ms var(--ease-out)}
+.odo span i{font-style:normal;height:1.05em}
+
+/* food */
+#food h2{margin:0 0 10px}
+.food{display:grid;grid-template-columns:repeat(3,1fr);list-style:none}
+.food li{padding:4px 20px;border-left:1px solid rgba(255,255,255,.1);font-size:12px;color:var(--ink-2);line-height:1.45}
+.food li:first-child{border-left:0;padding-left:0}
+.food b{display:block;font-size:14px;color:var(--ink);font-weight:600;margin-bottom:2px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bay-1);font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;pointer-events:none;transition:all .35s var(--ease-out);z-index:20;display:flex;gap:8px;align-items:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* room */
+.room-only{display:none}
+body[data-view=room] .room-only{display:revert}
+body[data-view=room] .plan-only{display:none!important}
+.room-title{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.who{list-style:none;display:flex;flex-direction:column;gap:6px}
+.who li{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 10px;border-radius:var(--r-md);background:var(--fill)}
+.who li .dot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.who li small{margin-left:auto;color:var(--ink-3);font-size:12px}
+.who li.wait{background:none;border:1px dashed rgba(255,255,255,.18);color:var(--ink-3)}
+.linkbox{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--r-md);background:var(--fill);font-size:12px;color:var(--ink-2)}
+.linkbox span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-2)}
+.back:hover{color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){.draw,.bloom-in{animation:none}.odo span,.bar i,.chip,#toast{transition:none}}
+@media (prefers-reduced-transparency:reduce){.panel{background:#0E1640;backdrop-filter:none}}
+
+/* ---------- phone ---------- */
+@media (max-width:860px){
+  body{overflow:auto;background-attachment:scroll}
+  .app{display:flex;flex-direction:column;gap:14px;padding:14px 14px 28px}
+  #left,#right,#food,#stations,#map{position:static;width:auto;max-height:none}
+  #map{order:2;height:auto;aspect-ratio:800/440;margin:-4px -14px}
+  .lbl{font-size:18px}.home-name{font-size:22px}.stn-name{font-size:26px}.alt-lbl{font-size:20px}
+  #stations{order:1;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -14px;padding:0 14px}
+  #stations li{scroll-snap-align:center;flex:0 0 82%}
+  .chip{width:100%;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:baseline;border-radius:var(--r-lg);padding:14px 16px;white-space:normal}
+  .chip .inl{display:none}
+  .chip .sub{grid-column:2}
+  .chip b{font-size:22px;letter-spacing:-.03em;color:var(--ink)}
+  .chip .sub{display:block;font-size:12px}
+  #right{order:3;min-width:0}#food{order:4}#left{order:5;overflow:visible}
+  .trip .h{gap:8px}.trip p{overflow-wrap:anywhere}
+  .food{grid-template-columns:1fr}
+  .food li{border-left:0;border-top:1px solid rgba(255,255,255,.1);padding:10px 0}.food li:first-child{border-top:0;padding-top:0}
+  .res-h{font-size:34px}
+  .mhead{display:flex!important}
+  #left .brand,#left .tag{display:none}
+  .lbl.minor{display:none}
+  body[data-view=room] #left{order:1}
+  body[data-view=room] #right{order:2}
+}
+.mhead{display:none;align-items:center;justify-content:space-between;order:0}
+.mhead .brand b{font-size:22px}
+</style>
+</head>
+<body data-view="planner">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14c2.3.2 3.9 1.8 4.5 4.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="mark" viewBox="0 0 26 26"><circle cx="13" cy="13" r="4" fill="#FFB547" stroke="none"/><path d="M2 6l7 5M24 6l-7 5M13 24v-7" stroke="#E8ECFF" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="mhead">
+    <div class="brand"><svg class="mark"><use href="#mark"/></svg><b>Jumpa</b></div>
+    <button class="ghost plan-only" style="flex:none" data-act="copy"><svg class="i"><use href="#i-link"/></svg>Copy link</button>
+  </header>
+
+  <div id="map" aria-label="MRT map with each friend's route" role="img"></div>
+
+  <ul id="stations" class="plan-only" role="tablist" aria-label="Top 3 meeting stations"></ul>
+
+  <!-- LEFT: friends (planner) / room join (room) -->
+  <aside id="left" class="panel">
+    <div class="brand"><svg class="mark"><use href="#mark"/></svg><b>Jumpa</b></div>
+    <p class="tag">The fairest MRT stop for everyone</p>
+
+    <div class="plan-only" style="display:contents">
+      <h2 id="who-h">Who's coming · <span id="count">4</span></h2>
+      <ul class="friends" id="friends" aria-labelledby="who-h"></ul>
+      <form class="add" id="add" autocomplete="off">
+        <label class="sr" for="addq">Add a friend by postal code or address</label>
+        <div class="field" id="addfield"><svg class="i"><use href="#i-plus"/></svg><input id="addq" placeholder="Postal code or address"></div>
+        <ul class="sugg" id="sugg" hidden></ul>
+        <p class="err" id="adderr" hidden></p>
+      </form>
+      <h2>Keep shortest</h2>
+      <div class="seg" role="group" aria-label="Fairness rule">
+        <button type="button" data-rule="max" aria-pressed="true">Longest trip</button>
+        <button type="button" data-rule="sum" aria-pressed="false">Total travel</button>
+      </div>
+      <p class="hint" id="rulehint">Nobody travels much longer than the others. Close calls go to the station where everyone arrives closest together.</p>
+      <button class="primary" id="find" type="button">Find the meeting station</button>
+      <div class="row-btns">
+        <button class="ghost" data-act="copy" type="button"><svg class="i"><use href="#i-link"/></svg>Copy link</button>
+        <button class="ghost" data-act="room" type="button"><svg class="i"><use href="#i-users"/></svg>Open room</button>
+      </div>
+    </div>
+
+    <div class="room-only" style="display:none" id="roomleft">
+      <button class="back" data-act="planner" type="button"><svg class="i"><use href="#i-back"/></svg>Back to planner</button>
+      <h1 class="room-title" style="margin-top:14px">Saturday dinner</h1>
+      <p class="hint" style="font-size:12px">Ian opened this room. Add where you're coming from, and Jumpa finds the fairest station once everyone is in.</p>
+      <form id="join" class="add" autocomplete="off" style="margin-top:6px;gap:8px">
+        <label class="sr" for="jname">Your name</label>
+        <div class="field"><input id="jname" placeholder="Your name" value=""></div>
+        <label class="sr" for="jq">Postal code or address</label>
+        <div class="field" id="jfield"><svg class="i"><use href="#i-pin"/></svg><input id="jq" placeholder="Postal code or address"></div>
+        <ul class="sugg" id="jsugg" hidden style="top:auto"></ul>
+        <p class="err" id="jerr" hidden></p>
+        <button class="primary" id="joinbtn" type="submit" style="margin-top:6px">Join the room</button>
+      </form>
+      <h2 style="margin-top:18px">Room link</h2>
+      <div class="linkbox"><span>jumpa.sg/r/sat-dinner-7k2</span><button class="icon-btn" data-act="copyroom" type="button" aria-label="Copy room link"><svg class="i"><use href="#i-link"/></svg></button></div>
+    </div>
+  </aside>
+
+  <!-- RIGHT: result (planner) / who's in (room) -->
+  <section id="right" class="panel" aria-live="polite">
+    <div class="plan-only" id="result"></div>
+    <div class="room-only" style="display:none">
+      <h2 style="margin-top:0">In the room · <span id="rcount">3</span></h2>
+      <ul class="who" id="who" style="margin-top:10px"></ul>
+      <button class="ghost" id="seeresult" type="button" style="margin-top:16px;width:100%;padding:13px">See the meeting station</button>
+      <p class="note">Anyone with the link can join. Locations stay in this room only.</p>
+    </div>
+  </section>
+
+  <section id="food" class="panel plan-only" aria-labelledby="food-h">
+    <h2 id="food-h">Eat near <span id="foodstn">Bishan</span></h2>
+    <ul class="food" id="foodlist"></ul>
+  </section>
+</div>
+
+<div id="toast" role="status"><svg class="i"><use href="#i-check"/></svg><span></span></div>
+
+<script>
+/* ---------- data (sample, schematic) ---------- */
+const LINES={NS:["#D42E12","230,380 230,200 310,120 430,120 470,160 470,330 500,360 500,400 520,440 520,470 545,495 565,515"],
+EW:["#009645","40,380 230,380 290,440 440,440 470,470 520,470 520,440 550,410 640,410 720,410 780,350 830,300"],
+CG:["#009645","720,410 760,450 810,450"],NE:["#9900AA","400,480 440,440 500,400 540,360 580,320 580,240 640,180 680,140"],
+CC:["#FA9E0D","500,400 530,430 560,450 600,450 640,410 640,340 610,310 580,280 470,280 430,300 390,340 390,400 350,440 350,470 380,500 400,480"],
+CE:["#FA9E0D","560,450 560,480 545,495"],DT:["#005EC4","270,250 330,310 390,340 480,360 540,360 560,380 600,380 640,370 700,370 780,350 800,390 760,450"],
+TE:["#9D5B25","310,90 310,120 360,170 410,220 430,260 430,300 430,360 460,390 440,440 480,480 545,495 600,495 680,470"]};
+const LRT=[[250,240,16],[655,175,14],[695,130,14]];
+const LABELS=[["Boon Lay",150,380,1],["Jurong East",230,380],["Woodlands",310,120,0,-10,-2,"end"],["Yishun",430,120,1],["Ang Mo Kio",470,240,1],["Toa Payoh",470,320],
+["Dhoby Ghaut",500,400],["City Hall",520,440,1],["Raffles Place",520,470,1],["Outram Park",440,440],["HarbourFront",400,480],["Paya Lebar",640,410,0,8,18],
+["Tanah Merah",720,410,1,8,18],["Tampines",780,350,0,14,4],["Pasir Ris",830,300,1],["Serangoon",580,280],["Punggol",680,140,0,10,18],["Sengkang",640,180,1,-8,4,"end"],["Buona Vista",350,440,1],
+["Botanic Gardens",390,340,1,-8,14,"end"],["Changi Airport",810,450,1],["Marina Bay",545,495,1],["Bukit Panjang",270,250,1],["Caldecott",430,300,1,-8,4,"end"],["Bishan",470,280]];
+const C={NS:"#D42E12",EW:"#009645",NE:"#9900AA",CC:"#FA9E0D"};
+const GLOW={"#D42E12":"#FF4A2E","#009645":"#22D36B","#9900AA":"#D24DFF","#FA9E0D":"#FFB020"};
+const STATIONS={
+ bishan:{name:"Bishan",at:[470,280],codes:[["NS17",C.NS],["CC15",C.CC]],food:[["Junction 8 food court","Food court · 2 min walk"],["Bishan St 13 hawker centre","Hawker centre · 6 min walk"],["Kopitiam, Blk 279","Kopitiam · 4 min walk"]]},
+ toapayoh:{name:"Toa Payoh",at:[470,320],codes:[["NS19",C.NS]],food:[["HDB Hub food court","Food court · 1 min walk"],["Toa Payoh Lor 8 hawker centre","Hawker centre · 5 min walk"],["Kopitiam, Toa Payoh Central","Kopitiam · 3 min walk"]]},
+ serangoon:{name:"Serangoon",at:[580,280],codes:[["NE12",C.NE],["CC13",C.CC]],food:[["NEX food court","Food court · 2 min walk"],["Serangoon Central hawker centre","Hawker centre · 5 min walk"],["Kopitiam, Blk 263","Kopitiam · 4 min walk"]]}};
+const P={ // place presets: home + trips per station
+ tampines:{where:"520123 · Tampines St 21",home:[800,330],trips:{
+  bishan:[30,"From Tampines · EW to Paya Lebar, change to CC · 12 stops",[[C.EW,"780,350 720,410 640,410"],[C.CC,"640,410 640,340 610,310 580,280 470,280"]]],
+  toapayoh:[32,"From Tampines · EW to Paya Lebar, CC to Bishan, change to NS · 14 stops",[[C.EW,"780,350 720,410 640,410"],[C.CC,"640,410 640,340 610,310 580,280 470,280"],[C.NS,"470,280 470,320"]]],
+  serangoon:[25,"From Tampines · EW to Paya Lebar, change to CC · 10 stops",[[C.EW,"780,350 720,410 640,410"],[C.CC,"640,410 640,340 610,310 580,280"]]]}},
+ jurongwest:{where:"640456 · Jurong West Ave 1",home:[130,400],trips:{
+  bishan:[31,"From Boon Lay · EW to Jurong East, change to NS · 19 stops",[[C.EW,"150,380 230,380"],[C.NS,"230,380 230,200 310,120 430,120 470,160 470,280"]]],
+  toapayoh:[33,"From Boon Lay · EW to Jurong East, change to NS · 21 stops",[[C.EW,"150,380 230,380"],[C.NS,"230,380 230,200 310,120 430,120 470,160 470,320"]]],
+  serangoon:[39,"From Boon Lay · EW to Outram Park, change to NE · 20 stops",[[C.EW,"150,380 230,380 290,440 440,440"],[C.NE,"440,440 500,400 540,360 580,320 580,280"]]]}},
+ woodlands:{where:"730789 · Woodlands Dr 14",home:[290,100],trips:{
+  bishan:[22,"From Woodlands · NS direct · 8 stops",[[C.NS,"310,120 430,120 470,160 470,280"]]],
+  toapayoh:[25,"From Woodlands · NS direct · 10 stops",[[C.NS,"310,120 430,120 470,160 470,320"]]],
+  serangoon:[33,"From Woodlands · NS to Bishan, change to CC · 10 stops",[[C.NS,"310,120 430,120 470,160 470,280"],[C.CC,"470,280 580,280"]]]}},
+ punggol:{where:"Punggol Waterway Terraces",home:[705,118],trips:{
+  bishan:[18,"From Punggol · NE to Serangoon, change to CC · 7 stops",[[C.NE,"680,140 640,180 580,240 580,280"],[C.CC,"580,280 470,280"]]],
+  toapayoh:[25,"From Punggol · NE to Serangoon, CC to Bishan, change to NS · 9 stops",[[C.NE,"680,140 640,180 580,240 580,280"],[C.CC,"580,280 470,280"],[C.NS,"470,280 470,320"]]],
+  serangoon:[12,"From Punggol · NE direct · 5 stops",[[C.NE,"680,140 640,180 580,240 580,280"]]]}},
+ clementi:{where:"120345 · Clementi Ave 3",home:[300,466],trips:{
+  bishan:[22,"From Clementi · EW to Buona Vista, change to CC · 9 stops",[[C.EW,"300,440 350,440"],[C.CC,"350,440 390,400 390,340 430,300 470,280"]]],
+  toapayoh:[26,"From Clementi · EW to Buona Vista, CC to Bishan, change to NS · 11 stops",[[C.EW,"300,440 350,440"],[C.CC,"350,440 390,400 390,340 430,300 470,280"],[C.NS,"470,280 470,320"]]],
+  serangoon:[28,"From Clementi · EW to Buona Vista, change to CC · 11 stops",[[C.EW,"300,440 350,440"],[C.CC,"350,440 390,400 390,340 430,300 470,280 580,280"]]]}},
+ bedok:{where:"460123 · Bedok North St 1",home:[700,436],trips:{
+  bishan:[24,"From Bedok · EW to Paya Lebar, change to CC · 9 stops",[[C.EW,"690,410 640,410"],[C.CC,"640,410 640,340 610,310 580,280 470,280"]]],
+  toapayoh:[27,"From Bedok · EW to Paya Lebar, CC to Bishan, change to NS · 11 stops",[[C.EW,"690,410 640,410"],[C.CC,"640,410 640,340 610,310 580,280 470,280"],[C.NS,"470,280 470,320"]]],
+  serangoon:[19,"From Bedok · EW to Paya Lebar, change to CC · 7 stops",[[C.EW,"690,410 640,410"],[C.CC,"640,410 640,340 610,310 580,280"]]]}}};
+const SEARCH=[["120345","Clementi Ave 3","clementi"],["460123","Bedok North St 1","bedok"],["730789","Woodlands Dr 14","woodlands"],["520123","Tampines St 21","tampines"],["640456","Jurong West Ave 1","jurongwest"],["","Punggol Waterway Terraces","punggol"]];
+const COLORS=["#FF5FA2","#5CFF8F","#5CC8FF","#FFD84D","#C59BFF","#FF9A5C"];
+
+/* ---------- state ---------- */
+const S={view:"planner",rule:"max",station:"bishan",stale:false,shown:true,
+ friends:[{name:"Ian",p:"tampines"},{name:"Mei",p:"jurongwest"},{name:"Arun",p:"woodlands"},{name:"Sarah",p:"punggol"}],
+ room:[{name:"Ian",p:"tampines"},{name:"Mei",p:"jurongwest"},{name:"Arun",p:"woodlands"}]};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const colorOf=i=>COLORS[i%COLORS.length];
+const CLOSE=3; // minutes: stations this close on the longest trip count as a tie
+function ranked(friends){
+  const list=Object.keys(STATIONS).map(id=>{const m=friends.map(f=>P[f.p].trips[id][0]);const longest=Math.max(...m);return{id,longest,total:m.reduce((a,b)=>a+b,0),gap:longest-Math.min(...m)}});
+  if(S.rule==="sum")return list.sort((a,b)=>a.total-b.total||a.longest-b.longest);
+  list.sort((a,b)=>a.longest-b.longest||a.gap-b.gap);
+  const best=list[0].longest,close=list.filter(r=>r.longest<=best+CLOSE).sort((a,b)=>a.gap-b.gap||a.longest-b.longest);
+  return close.concat(list.filter(r=>r.longest>best+CLOSE));
+}
+const hm=t=>t>=60?`${Math.floor(t/60)} h ${String(t%60).padStart(2,"0")}`:`${t} min`;
+
+/* ---------- map ---------- */
+function plen(pts){const p=pts.split(" ").map(s=>s.split(",").map(Number));let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return Math.ceil(l)}
+function drawMap(people,station,animate){
+  const vb=innerWidth<=860?"40 76 870 456":"30 76 885 460";
+  let s=`<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="bl"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".25" stop-color="#FFD9A0" stop-opacity=".6"/><stop offset="1" stop-color="#FA9E0D" stop-opacity="0"/></radialGradient></defs><g class="net">`;
+  for(const k in LINES)s+=`<polyline points="${LINES[k][1]}" stroke="${LINES[k][0]}"/>`;
+  for(const [x,y,r] of LRT)s+=`<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  s+="</g><g>";
+  const alts=station?ranked(people).map(r=>r.id).filter(id=>id!==station):[];const altNames=alts.map(a=>STATIONS[a].name);
+  for(const [n,x,y,minor,dx=8,dy=-6,an="start"] of LABELS){if(station&&(n===STATIONS[station].name||altNames.includes(n)))continue;s+=`<text class="lbl${minor?" minor":""}" x="${x+dx}" y="${y+dy}" text-anchor="${an}">${n}</text>`}
+  s+="</g>";
+  let d=0;
+  people.forEach((f,i)=>{const c=colorOf(i),pl=P[f.p],[hx,hy]=pl.home;
+    if(station){const segs=pl.trips[station][2];const [fx,fy]=segs[0][1].split(" ")[0].split(",").map(Number);
+      s+=`<line data-f="${i}" class="walk" x1="${hx}" y1="${hy}" x2="${fx}" y2="${fy}" stroke="${c}"/>`;
+      let segDelay=d;
+      for(const [lc,pts] of segs){const L=plen(pts),a=animate&&!reduce?` class="X draw" style="--len:${L};--d:${segDelay}ms;stroke-dasharray:${L}"`:' class="X"';
+        s+=`<g data-f="${i}"><polyline points="${pts}" stroke="${GLOW[lc]||lc}"${a.replace("X","route-glow")}/><polyline points="${pts}"${a.replace("X","route-core")}/></g>`;segDelay+=Math.round(L*1.6)}
+      d+=140}
+    s+=`<circle cx="${hx}" cy="${hy}" r="7" fill="${c}" filter="url(#glow)"/><circle cx="${hx}" cy="${hy}" r="3.5" fill="#fff"/><text class="home-name" x="${hx+10}" y="${hy-9}" fill="${c}">${esc(f.name)}</text>`});
+  if(station){const [x,y]=STATIONS[station].at,b=animate&&!reduce?' class="bloom bloom-in" style="--d:700ms"':' class="bloom"';
+    alts.forEach((id,k)=>{const [ax,ay]=STATIONS[id].at;s+=`<circle class="alt-ring" data-alt="${id}" cx="${ax}" cy="${ay}" r="7"/><text class="alt-lbl" x="${ax-12}" y="${ay-10}" text-anchor="end">${k+2} · ${STATIONS[id].name}</text>`});
+    s+=`<g${b}><circle cx="${x}" cy="${y}" r="64" fill="url(#bl)"/></g><circle cx="${x}" cy="${y}" r="8.5" fill="#fff"/><text class="stn-name" x="${x+14}" y="${y-16}">${STATIONS[station].name}</text>`}
+  $("#map").innerHTML=s+"</svg>";
+}
+
+/* ---------- planner render ---------- */
+function odo(n,label){return `<span class="odo" aria-label="${n} ${label}">${String(n).split("").map(()=>`<span aria-hidden="true">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<i>${d}</i>`).join("")}</span>`).join("")}</span>`}
+function rollOdos(root){root.querySelectorAll(".odo").forEach(o=>{const v=o.getAttribute("aria-label").split(" ")[0];o.querySelectorAll(":scope>span").forEach((col,i)=>{const t=`translateY(-${v[i]*1.05}em)`;if(reduce)col.style.transform=t;else{col.style.transform="translateY(0)";requestAnimationFrame(()=>requestAnimationFrame(()=>col.style.transform=t))}})})}
+function renderFriends(){
+  $("#count").textContent=S.friends.length;
+  $("#friends").innerHTML=S.friends.map((f,i)=>`<li class="friend" data-fi="${i}" style="--c:${colorOf(i)}"><span class="dot"></span><div><b>${esc(f.name)}</b><small>${esc(P[f.p].where)}</small></div>
+   <button class="icon-btn" data-rm="${i}" aria-label="Remove ${esc(f.name)}" type="button"><svg class="i"><use href="#i-x"/></svg></button></li>`).join("");
+  $("#find").disabled=S.friends.length<2;
+  $("#addq").disabled=S.friends.length>=6;$("#addq").placeholder=S.friends.length>=6?"Up to 6 friends for now":"Postal code or address";
+}
+function renderResult(animate){
+  const fr=S.friends;
+  if(fr.length<2||!S.shown){
+    $("#stations").innerHTML="";$("#food").style.visibility="hidden";
+    $("#result").innerHTML=`<div class="empty"><strong>${fr.length<2?"Add at least 2 friends":"Ready when you are"}</strong>${fr.length<2?"Jumpa needs two or more starting points to find a fair station.":"Press <b>Find the meeting station</b> to light up everyone's route."}</div>`;
+    drawMap(fr,null,false);return}
+  const rk=ranked(fr);if(!rk.find(r=>r.id===S.station)||animate==="rank")S.station=rk[0].id;
+  $("#stations").innerHTML=rk.map((r,i)=>`<li role="presentation"><button class="chip" role="tab" aria-selected="${r.id===S.station}" data-stn="${r.id}" type="button"><span class="rk">${i+1}</span><b>${STATIONS[r.id].name}</b><span class="inl num">about ${S.rule==="max"?r.longest+" min":hm(r.total)}</span><span class="sub num">Longest about ${r.longest} min · all within ${r.gap} min</span></button></li>`).join("");
+  const st=STATIONS[S.station],r=rk.find(x=>x.id===S.station),rows=fr.map((f,i)=>({f,i,t:P[f.p].trips[S.station]})).sort((a,b)=>b.t[0]-a.t[0]);
+  const max=Math.max(...rows.map(x=>x.t[0]));
+  $("#result").innerHTML=`<h1 class="res-h"><span class="sr">Meet at </span>${st.name}</h1>${st.codes.map(([c,col])=>`<span class="pill" style="background:${col}">${c}</span>`).join("")}
+   <div class="sum num"><span>Longest trip about <b>${r.longest} min</b></span><span>Total about <b>${hm(r.total)}</b></span></div>
+   <p class="gap num">Everyone arrives within about <b>${r.gap} min</b> of each other.</p>
+   <ul class="trips">${rows.map(({f,i,t})=>`<li class="trip${t[0]===max?" max":""}" data-fi="${i}" tabindex="0" style="--c:${colorOf(i)}"><div class="h"><b>${esc(f.name)}</b><span class="m num">${odo(t[0],"minutes")}<small>min</small></span></div><p>${t[1]}</p><div class="bar"><i style="width:${animate&&!reduce?0:Math.round(t[0]/60*100)}%" data-w="${Math.round(t[0]/60*100)}"></i></div></li>`).join("")}</ul>
+   ${S.stale?`<div class="stale"><svg class="i"><use href="#i-alert"/></svg>Friends changed. Press Find to update the station.</div>`:""}
+   <p class="note">About: train time from each friend's nearest station, estimated from station distances plus 5 minutes for each change. Walking and live timetables are not included. Schematic map and sample data for this mockup.</p>`;
+  rollOdos($("#result"));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$("#result").querySelectorAll(".bar i").forEach(b=>b.style.width=b.dataset.w+"%")));
+  $("#food").style.visibility="visible";$("#foodstn").textContent=st.name;
+  $("#foodlist").innerHTML=st.food.map(([n,d])=>`<li><b>${n}</b>${d}</li>`).join("");
+  drawMap(fr,S.station,!!animate);
+  history.replaceState(null,"","#"+S.station);
+}
+
+/* ---------- search ---------- */
+function matches(q){q=q.trim().toLowerCase();if(!q)return[];return SEARCH.filter(([pc,a])=>pc.startsWith(q)||a.toLowerCase().includes(q)).slice(0,4)}
+function wireSearch(input,list,err,field,onPick){
+  const show=()=>{const m=matches(input.value);err.hidden=true;field.classList.remove("bad");
+    list.hidden=!m.length;list.innerHTML=m.map(([pc,a,k])=>`<li><button type="button" data-k="${k}"><svg class="i"><use href="#i-pin"/></svg>${esc(a)} <small>${pc}</small></button></li>`).join("")};
+  input.addEventListener("input",show);
+  list.addEventListener("click",e=>{const b=e.target.closest("button");if(b){onPick(b.dataset.k);input.value="";list.hidden=true}});
+  return()=>{const m=matches(input.value);if(m.length===1||(m.length&&input.value.trim().length>=6)){onPick(m[0][2]);input.value="";list.hidden=true;return true}
+    if(input.value.trim()){err.textContent=`No place found for "${input.value.trim()}". Check the 6-digit postal code, or try a street or building name.`;err.hidden=false;field.classList.add("bad");list.hidden=true}return false};
+}
+const submitAdd=wireSearch($("#addq"),$("#sugg"),$("#adderr"),$("#addfield"),k=>{
+  if(S.friends.length>=6)return;S.friends.push({name:`Friend ${S.friends.length+1}`,p:k});S.stale=true;renderFriends();renderResult(false);toast("Friend added. Rename them by tapping their name later.")});
+$("#add").addEventListener("submit",e=>{e.preventDefault();submitAdd()});
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const rm=e.target.closest("[data-rm]");if(rm){S.friends.splice(+rm.dataset.rm,1);S.stale=S.friends.length>=2;renderFriends();renderResult(false);return}
+  const ch=e.target.closest("[data-stn]");if(ch){S.station=ch.dataset.stn;renderResult(true);return}
+  const ru=e.target.closest("[data-rule]");if(ru){S.rule=ru.dataset.rule;document.querySelectorAll("[data-rule]").forEach(b=>b.setAttribute("aria-pressed",b===ru));
+    $("#rulehint").textContent=S.rule==="max"?"Nobody travels much longer than the others. Close calls go to the station where everyone arrives closest together.":"The group travels the fewest minutes in total, even if one person travels longer.";renderResult("rank");return}
+  const act=e.target.closest("[data-act]");if(!act)return;
+  if(act.dataset.act==="copy")toast(`Link to ${STATIONS[S.station].name} copied`);
+  if(act.dataset.act==="copyroom")toast("Room link copied");
+  if(act.dataset.act==="room")setView("room");
+  if(act.dataset.act==="planner")setView("planner");
+});
+document.addEventListener("keydown",e=>{if(e.target.matches('[role=tab]')&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){const t=[...document.querySelectorAll('[role=tab]')],i=t.indexOf(e.target),n=t[(i+(e.key==="ArrowRight"?1:-1)+t.length)%t.length];n.click();$(`[data-stn=${n.dataset.stn}]`).focus()}});
+$("#find").addEventListener("click",()=>{const b=$("#find");b.innerHTML=`<span class="spin" aria-hidden="true"></span>Finding the fairest station…`;b.disabled=true;
+  setTimeout(()=>{b.textContent="Find the meeting station";b.disabled=false;S.stale=false;S.shown=true;renderResult("rank")},650)});
+
+function iso(i){const m=$("#map");if(i==null){m.classList.remove("iso");m.querySelectorAll("[data-f]").forEach(e=>e.classList.remove("on"));return}
+  m.classList.add("iso");m.querySelectorAll("[data-f]").forEach(e=>e.classList.toggle("on",e.dataset.f===String(i)))}
+["mouseover","focusin"].forEach(ev=>document.addEventListener(ev,e=>{const r=e.target.closest("[data-fi]");if(r&&S.view==="planner")iso(r.dataset.fi);
+  const c=e.target.closest("[data-stn]");document.querySelectorAll(".alt-ring").forEach(g=>g.classList.toggle("hi",!!c&&g.dataset.alt===c.dataset.stn))}));
+["mouseout","focusout"].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest("[data-fi]"))iso(null);if(e.target.closest("[data-stn]"))document.querySelectorAll(".alt-ring").forEach(g=>g.classList.remove("hi"))}));
+
+/* ---------- room ---------- */
+function renderRoom(){
+  $("#rcount").textContent=S.room.length;
+  $("#who").innerHTML=S.room.map((f,i)=>`<li style="--c:${colorOf(i)}"><span class="dot"></span>${esc(f.name)}<small>${esc(P[f.p].where.split(" · ").pop())}</small></li>`).join("")+`<li class="wait">Waiting for others to join…</li>`;
+  $("#seeresult").disabled=S.room.length<2;$("#seeresult").className=S.joined?"primary":"ghost";$("#joinbtn").className=S.joined?"ghost":"primary";
+  drawMap(S.room,null,false);
+}
+const submitJoin=wireSearch($("#jq"),$("#jsugg"),$("#jerr"),$("#jfield"),k=>{const n=$("#jname").value.trim()||"You";S.room.push({name:n,p:k});S.joined=true;$("#jname").value="";renderRoom();toast(`${n} joined the room`)});
+$("#join").addEventListener("submit",e=>{e.preventDefault();submitJoin()});
+$("#seeresult").addEventListener("click",()=>{S.friends=S.room.map(f=>({...f}));S.stale=false;S.shown=true;setView("planner");renderFriends();renderResult("rank")});
+function setView(v){S.view=v;document.body.dataset.view=v;document.querySelectorAll(".room-only").forEach(el=>el.style.display=v==="room"?"":"none");
+  if(v==="room"){renderRoom();history.replaceState(null,"","#room")}else{renderFriends();renderResult(true)}}
+
+/* ---------- toast ---------- */
+let tt;function toast(m){const t=$("#toast");t.querySelector("span").textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200)}
+
+/* ---------- boot ---------- */
+addEventListener("resize",()=>{clearTimeout(window._r);window._r=setTimeout(()=>S.view==="room"?renderRoom():drawMap(S.friends,S.shown&&S.friends.length>=2?S.station:null,false),150)});
+const h=location.hash.slice(1);
+renderFriends();
+if(h==="room")setView("room");else if(STATIONS[h]){S.station=h;renderResult(true)}else renderResult("rank")
+</script>
+</body>
+</html>
