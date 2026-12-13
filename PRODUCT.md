@@ -32,7 +32,7 @@ Singapore MRT/LRT only. Fairness is measured in estimated train minutes from eac
 
 - MRT and LRT only. No buses, no walking time.
 - Input: a name and a starting station per friend, picked by station name or code. No postal codes or addresses.
-- Station data from LTA DataMall. Ride times are estimates from distance between stations, not real timetables.
+- Station data from LTA DataMall. Ride minutes come from the community dataset mrt-graph (based on LTA MyTransport times, 2018), with a distance estimate for the Thomson-East Coast Line and newer stations. They are not real timetables.
 - Routes follow real track shapes from OpenStreetMap.
 - Places to eat come from OpenStreetMap, collected once per station at build time.
 - Top 3 stations shown. Minimax by default, with closest arrival as the tie-break; minisum as a switch. Results show how close together everyone arrives.
