@@ -1,0 +1,251 @@
+:root {
+  --bay-0: #05081A; --bay-1: #0A1136; --bay-2: #14205A;
+  --ink: #E8ECFF; --ink-2: #B9C2EE; --ink-3: #8E99CC;
+  --glass: rgba(14, 22, 60, .62); --glass-line: rgba(160, 180, 255, .18);
+  --fill: rgba(255, 255, 255, .06); --fill-2: rgba(255, 255, 255, .1);
+  --amber: #FFB547; --danger: #FF7A7A;
+  --r-lg: 18px; --r-md: 12px; --r-sm: 8px;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: Sora, system-ui, sans-serif;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 48% 42%, var(--bay-2) 0%, var(--bay-1) 45%, var(--bay-0) 100%) fixed;
+  -webkit-font-smoothing: antialiased;
+}
+/* z-index 0 keeps Leaflet's own layers (controls are z-index 1000) under the panel. */
+#map { position: fixed; inset: 0; z-index: 0; background: transparent; }
+/* Night-blue ground shows through while tiles load. */
+.leaflet-container { background: transparent; font-family: Sora, system-ui, sans-serif; }
+.leaflet-control-attribution {
+  background: rgba(5, 8, 26, .7) !important;
+  color: var(--ink-3) !important;
+}
+.leaflet-control-attribution a { color: var(--ink-2) !important; }
+.leaflet-bar a { background: var(--glass); color: var(--ink); border-color: var(--glass-line); }
+.leaflet-bar a:hover { background: var(--bay-2); color: var(--ink); }
+
+/* Finder panel. A plain version of the mockup's left panel. */
+.panel {
+  position: fixed;
+  z-index: 1000;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .5);
+}
+@media (prefers-reduced-transparency: reduce) { .panel { background: #0E1640; backdrop-filter: none; } }
+#finder {
+  left: 24px; top: 24px; width: 300px; max-height: calc(100% - 48px); overflow: auto;
+  padding: 22px; display: flex; flex-direction: column; gap: 10px;
+}
+.brand { font-weight: 800; font-size: 26px; letter-spacing: -.03em; }
+.tag { font-size: 12px; font-weight: 300; color: var(--ink-2); margin: -6px 0 6px; }
+.field-label { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hint { font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* Friends: one row each, with a name, a station search box and a remove button. */
+.friends { display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.friend {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr) 28px;
+  grid-template-areas: "dot name remove" ". field field" ". sugg sugg" ". msg msg";
+  column-gap: 10px; row-gap: 0; align-items: center;
+  padding: 8px 6px 10px 12px; border-radius: var(--r-md); background: var(--fill);
+}
+.friend .dot { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.friend .name {
+  grid-area: name; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink);
+  background: none; border: 1px solid transparent; border-radius: var(--r-sm); padding: 4px 6px; margin-left: -6px;
+}
+.friend .name::placeholder { color: var(--ink-2); }
+.friend .name:hover { background: var(--fill); }
+.friend .name:focus-visible { outline: none; border-color: rgba(255, 181, 71, .6); background: var(--fill); }
+.friend .remove { grid-area: remove; }
+.icon-btn {
+  width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer;
+  background: none; border: 0; border-radius: var(--r-sm); color: var(--ink-3); transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: var(--fill-2); color: var(--ink); }
+.field {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px;
+  border-radius: var(--r-sm); background: rgba(5, 8, 26, .35); border: 1px solid transparent; color: var(--ink-3);
+  transition: border-color .15s;
+}
+.field:focus-within { border-color: rgba(255, 181, 71, .6); }
+.station-field { grid-area: field; margin-top: 6px; }
+.field input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; outline: 0; padding: 9px 0; }
+.field input::placeholder { color: var(--ink-3); }
+.field input:disabled { cursor: progress; }
+.codes { display: inline-flex; gap: 4px; flex: none; }
+.pill { font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 6px; color: #fff; background: var(--bay-2); }
+.pill.light { color: #1A1405; }
+.sugg {
+  grid-area: sugg; margin-top: 6px; list-style: none; max-height: 232px; overflow: auto; padding: 4px;
+  background: #111A47; border: 1px solid var(--glass-line); border-radius: var(--r-md);
+}
+.sugg [role="option"] {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: var(--r-sm); font-size: 13px; cursor: pointer;
+}
+.sugg [role="option"]:hover { background: var(--fill-2); }
+.sugg [role="option"][aria-selected="true"] { background: rgba(255, 181, 71, .18); box-shadow: inset 2px 0 0 var(--amber); }
+.opt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-msg { grid-area: msg; margin-top: 6px; font-size: 12px; color: var(--danger); line-height: 1.4; }
+.row-msg:empty { display: none; }
+.ghost {
+  display: flex; gap: 8px; justify-content: center; align-items: center; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 10px;
+  transition: background .15s;
+}
+.ghost:hover { background: var(--fill-2); }
+.ghost[disabled] { opacity: .45; cursor: not-allowed; }
+.primary {
+  margin-top: 6px; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+  background: var(--amber); color: #1A1405; border: 0; border-radius: var(--r-md); padding: 14px;
+  transition: transform .1s, filter .15s;
+}
+.primary:hover { filter: brightness(1.06); }
+.primary:active { transform: scale(.98); }
+.primary[disabled] { opacity: .45; cursor: not-allowed; transform: none; filter: none; }
+.primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.err { font-size: 12px; color: var(--danger); line-height: 1.4; }
+/* Fairness rule: a segmented control. */
+.rule-label { margin-top: 6px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--fill); border-radius: var(--r-md); padding: 3px; }
+.seg button {
+  font: inherit; font-size: 12px; color: var(--ink-2); background: none; border: 0; cursor: pointer;
+  padding: 8px 6px; border-radius: 9px; transition: background .2s, color .2s;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bay-1); font-weight: 700; }
+
+/* Top 3 switcher: chips at the top centre, between the two panels. */
+:root { --right-w: clamp(300px, 30vw, 380px); }
+.choices {
+  position: fixed; z-index: 1000; left: 348px; right: calc(var(--right-w) + 48px); top: 24px;
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; pointer-events: none;
+}
+.choices[hidden] { display: none; }
+.chip {
+  pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 1px;
+  align-items: baseline; min-width: 0; max-width: 100%; text-align: left;
+  font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+  padding: 8px 18px 9px 14px; border-radius: 14px; background: rgba(14, 22, 60, .72);
+  border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: color .25s var(--ease-out), border-color .25s var(--ease-out), background .25s var(--ease-out);
+}
+.chip:hover { color: var(--ink); border-color: rgba(255, 255, 255, .3); }
+.chip[aria-selected="true"] { color: var(--ink); background: rgba(250, 158, 13, .16); border-color: #FA9E0D; }
+.chip .rk { font-weight: 700; color: var(--ink-3); }
+.chip b { font-size: 14px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.chip .inl { grid-column: 2; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Results panel on the right. */
+.results {
+  right: 24px; top: 24px; width: var(--right-w); max-height: calc(100% - 48px); overflow: auto; padding: 22px;
+}
+.results[hidden] { display: none; }
+.res-kicker { font-size: 13px; color: var(--ink-2); margin-bottom: 2px; }
+.res-h { font-size: 44px; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; margin-bottom: 10px; overflow-wrap: anywhere; }
+.res-pills .codes { gap: 4px; }
+.res-pills .pill { font-size: 12px; padding: 4px 7px; }
+.sum { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0 6px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sum b { color: var(--ink); font-weight: 700; }
+.gap { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.gap b { color: var(--amber); font-weight: 700; }
+.trips { list-style: none; }
+.trip { padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+.trip .h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.trip .who { font-size: 13px; color: var(--ink-2); min-width: 0; }
+.trip .who b { font-size: 14px; font-weight: 600; color: var(--ink); }
+.trip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--c); vertical-align: 1px; }
+.tag-longest { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); white-space: nowrap; }
+.trip .m { font-size: 12px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trip .m strong { font-size: 24px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; }
+.trip .m.here { font-size: 13px; font-weight: 600; color: var(--ink); }
+.trip .how { font-size: 12px; color: var(--ink-2); margin: 2px 0 8px; line-height: 1.45; }
+.bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--c); box-shadow: 0 0 12px var(--c); }
+.note { font-size: 11px; color: var(--ink-3); margin-top: 14px; line-height: 1.5; }
+
+/* Map: routes, starting stations and the meeting station. */
+.route-draw {
+  animation: route-draw var(--dur, 800ms) linear both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes route-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+.home-marker, .meet-marker, .alt-marker { position: relative; }
+.home-dot {
+  position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; border: 4px solid var(--c); box-shadow: 0 0 12px 2px var(--c);
+}
+.home-name, .alt-name, .meet-name {
+  position: absolute; white-space: nowrap; font-family: Sora, system-ui, sans-serif;
+  text-shadow: 0 1px 3px rgba(5, 8, 26, .9), 0 0 8px rgba(5, 8, 26, .8);
+}
+.home-name { left: 11px; top: -24px; font-size: 13px; font-weight: 700; }
+.alt-ring { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(232, 236, 255, .55); }
+.alt-name { right: 10px; top: -22px; font-size: 12px; font-weight: 600; color: #C8D0FF; }
+.meet-bloom {
+  position: absolute; left: -64px; top: -64px; width: 128px; height: 128px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(255, 217, 160, .6) 25%, rgba(250, 158, 13, 0) 70%);
+}
+.meet-bloom.bloom-in { animation: bloom 500ms var(--ease-out) both; animation-delay: var(--d, 650ms); }
+@keyframes bloom { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+.meet-dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.meet-name { left: 14px; top: -34px; font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
+@media (prefers-reduced-motion: reduce) {
+  .route-draw, .meet-bloom.bloom-in { animation: none; }
+  .chip, .seg button { transition: none; }
+}
+
+/* Narrow screens: one column that scrolls, as in the mockup. The switcher
+   comes first, then the map, the results, and the friends. */
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  body {
+    min-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 28px;
+    background-attachment: scroll;
+  }
+  #map { position: relative; inset: auto; order: 2; height: 46vh; min-height: 280px; margin: 0 -12px; }
+  .choices {
+    position: static; order: 1; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto;
+    scroll-snap-type: x mandatory; margin: 0 -12px; padding: 2px 12px; pointer-events: auto; scrollbar-width: none;
+  }
+  .chip { flex: 0 0 auto; scroll-snap-align: start; }
+  #finder, .results { position: static; width: auto; max-height: none; overflow: visible; }
+  .results { order: 3; }
+  #finder { order: 4; }
+}
+
+/* Phones: tighter panels, and one line per friend. */
+@media (max-width: 640px) {
+  #finder, .results { padding: 16px; }
+  #finder { gap: 8px; }
+  .brand { font-size: 20px; }
+  .tag { display: none; }
+  .field-label { font-size: 10px; letter-spacing: .1em; }
+  /* One line per friend: name, station, remove. */
+  .friend {
+    grid-template-columns: 10px minmax(0, 4fr) minmax(0, 7fr) 28px;
+    grid-template-areas: "dot name field remove" ". sugg sugg sugg" ". msg msg msg";
+    column-gap: 8px; padding: 6px 4px 6px 10px;
+  }
+  .station-field { margin-top: 0; padding: 0 8px; }
+  .station-field > .i, .station-field .codes { display: none; }
+  .field input { font-size: 16px; padding: 7px 0; }
+  .friend .name { font-size: 16px; }
+  .ghost { padding: 8px; }
+  .primary { margin-top: 2px; padding: 11px; }
+  .res-h { font-size: 34px; }
+  .chip { padding: 9px 14px; }
+  .home-name { font-size: 12px; }
+  .meet-name { font-size: 16px; }
+}
