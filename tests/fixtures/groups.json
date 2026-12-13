@@ -1,0 +1,41 @@
+{
+  "about": "Sample groups for the routes spec, with the expected top 3 station ids for each rule ('max' is the default). The expected lists were derived with an independent reference, not with rankMeetings: Floyd-Warshall over the platform graph built straight from public/data/network.json (src/lib/meet-groups.test.ts recomputes them on every run), then the rule as the spec words it. Group 'lrt-west-east' was also checked by hand from the leg minutes; see the test file.",
+  "groups": [
+    {
+      "name": "two-far-ends",
+      "about": "2 friends at the west and east ends of the East-West Line.",
+      "starts": ["boon-lay", "pasir-ris"],
+      "expected": {
+        "max": ["raffles-place", "chinatown", "tanjong-pagar"],
+        "sum": ["raffles-place", "tanjong-pagar", "city-hall"]
+      }
+    },
+    {
+      "name": "lrt-west-east",
+      "about": "3 friends, one starting on the Sengkang LRT. Farrer Park wins on the 3-minute close-call rule over Lorong Chuan.",
+      "starts": ["fernvale", "clementi", "bedok"],
+      "expected": {
+        "max": ["farrer-park", "lorong-chuan", "boon-keng"],
+        "sum": ["serangoon", "paya-lebar", "lorong-chuan"]
+      }
+    },
+    {
+      "name": "four-corners",
+      "about": "4 friends in the north, east, west and south.",
+      "starts": ["woodlands", "tampines", "jurong-east", "harbourfront"],
+      "expected": {
+        "max": ["marymount", "bishan", "lorong-chuan"],
+        "sum": ["outram-park", "chinatown", "caldecott"]
+      }
+    },
+    {
+      "name": "six-with-one-at-the-answer",
+      "about": "6 friends across the island; one starts at Caldecott, which is in the top 3 for both rules and first for total travel.",
+      "starts": ["woodlands", "punggol", "tampines", "boon-lay", "marina-bay", "caldecott"],
+      "expected": {
+        "max": ["outram-park", "marymount", "caldecott"],
+        "sum": ["caldecott", "bishan", "outram-park"]
+      }
+    }
+  ]
+}
