@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jumpa · find the fairest MRT stop</title>
+  <meta name="description" content="Find the fairest MRT/LRT station for a group of friends in Singapore to meet at.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- The panel comes first, so Tab reaches the friends before the map. -->
+  <form id="finder" class="panel" data-testid="finder" novalidate autocomplete="off">
+    <h1 class="brand">Jumpa</h1>
+    <p class="tag">Find the fairest MRT stop to meet at.</p>
+    <h2 id="who-h" class="field-label">Who's coming · <span data-testid="friend-count">2</span></h2>
+    <ul class="friends" data-testid="friends" aria-labelledby="who-h"></ul>
+    <button type="button" class="ghost add-friend" data-testid="add-friend" aria-describedby="add-reason">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add friend
+    </button>
+    <p id="add-reason" class="hint" data-testid="add-friend-reason" hidden></p>
+    <h2 id="rule-h" class="field-label rule-label">Keep shortest</h2>
+    <div class="seg" role="group" aria-labelledby="rule-h">
+      <button type="button" data-rule="max" data-testid="rule-max" aria-pressed="true" aria-describedby="rule-hint">Longest trip</button>
+      <button type="button" data-rule="sum" data-testid="rule-sum" aria-pressed="false" aria-describedby="rule-hint">Total travel</button>
+    </div>
+    <p id="rule-hint" class="hint" data-testid="rule-hint">Nobody travels much longer than the others. Close calls go to the station where everyone arrives closest together.</p>
+    <button type="submit" class="primary" data-testid="find" aria-describedby="find-reason">Find</button>
+    <p id="find-reason" class="hint" data-testid="find-reason" aria-live="polite" hidden></p>
+    <p class="err" data-testid="find-error" role="alert" hidden></p>
+    <button type="button" class="ghost copy-link" data-testid="copy-link" disabled>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Copy link
+    </button>
+    <p class="hint copy-status" data-testid="copy-status" aria-live="polite"></p>
+    <input class="copy-field" data-testid="copy-field" aria-label="Link to this result" readonly hidden>
+  </form>
+
+  <div id="choices" class="choices" role="tablist" aria-label="Top 3 meeting stations" data-testid="choices" hidden></div>
+
+  <section id="results" class="panel results" data-testid="result" aria-labelledby="meet-h" aria-live="polite" hidden>
+    <p class="res-kicker">Meet at</p>
+    <h2 id="meet-h" class="res-h" data-testid="meet-station"></h2>
+    <div class="res-pills"></div>
+    <div class="sum">
+      <span data-testid="longest"></span>
+      <span data-testid="total"></span>
+    </div>
+    <p class="gap" data-testid="arrival-gap"></p>
+    <ul class="trips" data-testid="trips"></ul>
+    <p class="note" data-testid="about">Train times: LTA DataMall (Singapore Open Data Licence). Track shapes and places: © OpenStreetMap contributors. Estimates only: train time, no walking or waiting.</p>
+  </section>
+
+  <section id="food" class="panel food-panel" data-testid="food" aria-labelledby="food-h" hidden>
+    <h2 id="food-h" class="food-h" data-testid="food-heading">Places to eat</h2>
+    <ul class="food-list" data-testid="food-list" aria-labelledby="food-h"></ul>
+    <p class="food-msg" hidden></p>
+  </section>
+
+  <div id="map" aria-label="Map of Singapore with each friend's route"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

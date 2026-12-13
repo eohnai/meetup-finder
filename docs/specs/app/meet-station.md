@@ -22,9 +22,11 @@ The thinnest path that works end to end: pick 2 stations on a small hand-made sa
 - `shortestPath` (Dijkstra) lives in `src/lib/graph.ts`, so `rail-data/network` can reuse it.
 - The sample line uses made-up minutes, kept in a test fixture, not in `public/data/`.
 - Two plain `<select>` boxes for now. `station-picker` replaces them.
+- `rankStations` leaves out stations that some start cannot reach, and orders equal longest trips by station id, so results never change between runs. The tie-break spec replaces the id order.
+- The map's zoom buttons moved to the top right, so the panel on the left does not cover them.
 
 ## Tasks
-- [ ] Add `shortestPath` in `src/lib/graph.ts`, with tests on the 6-station sample line
-- [ ] Add `rankStations(graph, starts)` in `src/lib/meet.ts` that orders stations by longest trip, with tests
-- [ ] Add 2 station selects and a Find button that marks the best station on the map
-- [ ] Add the Playwright test `meet-station`
+- [x] Add `shortestPath` in `src/lib/graph.ts`, with tests on the 6-station sample line
+- [x] Add `rankStations(graph, starts)` in `src/lib/meet.ts` that orders stations by longest trip, with tests
+- [x] Add 2 station selects and a Find button that marks the best station on the map
+- [x] Add the Playwright test `meet-station`

@@ -31,7 +31,7 @@ Set up the project so every later spec has somewhere to land: a Vite + TypeScrip
 - Node's current LTS version, pinned in `.nvmrc`.
 
 ## Tasks
-- [ ] Create the Vite + TypeScript project with Vitest, `npm run typecheck`, and one passing sample test
-- [ ] Add the Leaflet map with OneMap Night tiles, attribution and Singapore bounds on the night-blue ground
-- [ ] Add Playwright with a `smoke` test that loads the page and waits for a map tile
-- [ ] Add a GitHub Actions workflow that runs the checks and deploys `dist/` to GitHub Pages (blocked: needs a GitHub repo with Pages turned on)
+- [x] Create the Vite + TypeScript project with Vitest, `npm run typecheck`, and one passing sample test
+- [x] Add the Leaflet map with OneMap Night tiles, attribution and Singapore bounds on the night-blue ground
+- [x] Add Playwright with a `smoke` test that loads the page and waits for a map tile
+- [ ] Add a GitHub Actions workflow that runs the checks and deploys `dist/` to GitHub Pages (blocked: needs the user to push)

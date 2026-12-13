@@ -1,0 +1,18 @@
+{
+  "note": "Hand-made sample of 6 North-South Line stations. The minutes are made up for tests and the first page. They are not real ride times.",
+  "stations": [
+    { "id": "woodlands", "name": "Woodlands", "code": "NS9", "lat": 1.4370, "lng": 103.7865 },
+    { "id": "yishun", "name": "Yishun", "code": "NS13", "lat": 1.4295, "lng": 103.8350 },
+    { "id": "ang-mo-kio", "name": "Ang Mo Kio", "code": "NS16", "lat": 1.3700, "lng": 103.8495 },
+    { "id": "bishan", "name": "Bishan", "code": "NS17", "lat": 1.3510, "lng": 103.8485 },
+    { "id": "toa-payoh", "name": "Toa Payoh", "code": "NS19", "lat": 1.3327, "lng": 103.8474 },
+    { "id": "novena", "name": "Novena", "code": "NS20", "lat": 1.3204, "lng": 103.8438 }
+  ],
+  "edges": [
+    { "a": "woodlands", "b": "yishun", "minutes": 7 },
+    { "a": "yishun", "b": "ang-mo-kio", "minutes": 8 },
+    { "a": "ang-mo-kio", "b": "bishan", "minutes": 3 },
+    { "a": "bishan", "b": "toa-payoh", "minutes": 4 },
+    { "a": "toa-payoh", "b": "novena", "minutes": 3 }
+  ]
+}

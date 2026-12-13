@@ -1,0 +1,59 @@
+/* Food panel. Desktop: one row of columns along the bottom, below the map's
+   open area, as in the mockup. Phones: a list after the results. */
+:root { --food-h: 140px; }
+#food {
+  left: 348px; right: 24px; bottom: 24px; height: var(--food-h);
+  padding: 14px 20px 8px; display: flex; flex-direction: column;
+}
+#food[hidden] { display: none; }
+.food-h {
+  font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3);
+  margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.food-list {
+  list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr);
+  flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin; scrollbar-color: rgba(160, 180, 255, .25) transparent;
+}
+.food-list[hidden] { display: none; }
+.food-list[data-more] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+}
+/* No places: the panel shrinks to the heading and the message. */
+#food:has(.food-list[hidden]) { height: auto; }
+.food-item {
+  min-width: 0; padding: 2px 16px; border-left: 1px solid rgba(255, 255, 255, .1);
+  font-size: 12px; line-height: 1.45; color: var(--ink-2);
+}
+.food-item:first-child { border-left: 0; padding-left: 0; }
+.food-item b {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink); margin-bottom: 2px; overflow-wrap: anywhere;
+}
+.food-meta { display: block; font-variant-numeric: tabular-nums; }
+/* Desktop columns are narrow: kind and walk get a line each. */
+.food-meta > [data-testid] { display: block; }
+.food-dot { display: none; }
+.food-msg { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.food-msg[data-testid="food-error"] { color: var(--danger); }
+
+@media (min-width: 861px) {
+  /* Keep the results panel and the zoom buttons clear of the food panel. */
+  body:has(#food:not([hidden])) .results { max-height: calc(100% - 60px - var(--food-h)); }
+  body:has(#food:not([hidden])) .leaflet-control-zoom {
+    position: fixed; margin: 0; right: calc(var(--right-w) + 36px); bottom: calc(36px + var(--food-h));
+  }
+}
+
+@media (max-width: 860px) {
+  #food { position: static; order: 3; height: auto; padding: 16px; }
+  .food-list { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .food-item { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .1); padding: 10px 0; }
+  .food-item:first-child { border-top: 0; padding-top: 0; }
+  .food-list[data-more] { -webkit-mask-image: none; mask-image: none; }
+  .food-item b { display: block; overflow: visible; }
+  /* Phones have room for kind and walk on one line. */
+  .food-meta > [data-testid] { display: inline; }
+  .food-dot { display: inline; }
+}

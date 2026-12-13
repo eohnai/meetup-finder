@@ -33,12 +33,20 @@ On the real network, show the top 3 meeting stations for 2 to 6 friends, each fr
 ## My calls
 - Stations with fewer than 2 friends' routes are still ranked; nothing is filtered out.
 - A friend already at the meeting station shows "0 min · you're here".
+- Animation: routes draw in together, from every starting station to the meeting station at once, leg after leg, and then the station blooms (about 1 s). Not a race: it matches the direction contract's signature interaction, and the panel stays in order of trip length, not arrival. Under reduced motion, routes appear at once.
+- The tie-break picks one place at a time. Take the best longest trip L* among the stations left. Of the stations with a longest trip within L* + 3 min, take the smallest arrival gap (then the shorter longest trip, the smaller total, the station id). Total travel: smallest total, then longest trip, gap, id.
+- Shown minutes are whole numbers. The panel's longest, total and arrival gap come from the rounded minutes in the rows, so the numbers on screen add up. The ranking uses the 0.1-min values.
+- Chips show the figure the rule keeps short: the longest trip, or the total.
+- Friend rows run from the longest trip down. The longest trip is marked "longest" unless everyone arrives together.
+- The other 2 stations of the top 3 show on the map as plain rings with their place, without glow.
+- On screens up to 860 px wide the page is one scrolling column: switcher, map, results, friends.
+- The map can pan further past the island's edge than before, so a route near the coast can sit in the open part of the map between the two panels.
 
 ## Tasks
-- [ ] Extend `rankStations` to 2–6 friends with the 3-minute closest-arrival tie-break and the total-travel rule, with tests from `tests/fixtures/groups.json`
-- [ ] Add `routeFor` that returns each friend's path as line segments with their track shapes, minutes, stops and changes
-- [ ] Draw each friend's route in its line colours with glow, plus starting-station markers and the meeting-station label
-- [ ] Add the top 3 station switcher and the "Longest trip / Total travel" switch
-- [ ] Add the results panel with minutes, stops, changes, longest, total and the arrival gap
-- [ ] Settle the route animation (draw-in or race), build it, and fall back to no animation under reduced motion
-- [ ] Add the Playwright test `routes` covering both switches
+- [x] Extend `rankStations` to 2–6 friends with the 3-minute closest-arrival tie-break and the total-travel rule, with tests from `tests/fixtures/groups.json`
+- [x] Add `routeFor` that returns each friend's path as line segments with their track shapes, minutes, stops and changes
+- [x] Draw each friend's route in its line colours with glow, plus starting-station markers and the meeting-station label
+- [x] Add the top 3 station switcher and the "Longest trip / Total travel" switch
+- [x] Add the results panel with minutes, stops, changes, longest, total and the arrival gap
+- [x] Settle the route animation (draw-in or race), build it, and fall back to no animation under reduced motion
+- [x] Add the Playwright test `routes` covering both switches
